@@ -345,13 +345,10 @@ PHP_FUNCTION(get_meta_tags)
 				} else {
 					add_assoc_string(return_value, name, "");
 				}
-
-				efree(name);
-				if (value) efree(value);
-			} else if (have_content) {
-				efree(value);
 			}
 
+			if (name) efree(name);
+			if (value) efree(value);
 			name = value = NULL;
 
 			/* Reset all of our flags */
@@ -887,6 +884,11 @@ PHP_FUNCTION(pclose)
 	ZEND_PARSE_PARAMETERS_START(1, 1)
 		PHP_Z_PARAM_STREAM(stream)
 	ZEND_PARSE_PARAMETERS_END();
+
+	if ((stream->flags & PHP_STREAM_FLAG_NO_FCLOSE) != 0) {
+		php_error_docref(NULL, E_WARNING, "cannot close the provided stream, as it must not be manually closed");
+		RETURN_LONG(-1);
+	}
 
 	FG(pclose_wait) = 1;
 	zend_list_close(stream->res);
